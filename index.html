@@ -548,10 +548,15 @@ function v(id){return document.getElementById(id).value.trim()}
 function radio(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:''}
 function num(id){var n=parseFloat(v(id).replace(',','.'));return isFinite(n)?n:''}
 function recolectarRespuestas(){return{id:envioId,nombre:v('nombre'),ocupacion_ini:v('ocupacion-ini'),ocupacion_act:v('ocupacion-act'),peso_ini:num('peso-ini'),peso_act:num('peso-act'),progreso:v('progreso-libre'),cumplimiento:valores.cumplimiento||'',barreras_entreno:v('barreras-entreno'),entreno:valores.entreno||'',mejora_entreno:v('mejora-entreno'),nutri:valores.nutri||'',complicacion:v('complicacion'),rel_comida:v('rel-comida'),mejora_nutri:v('mejora-nutri'),acomp:valores.acomp||'',razon_acomp:v('razon-acomp'),mejora_general:v('mejora-general'),autoconfianza:v('autoconfianza'),lo_mejor:v('lo-mejor'),aprendizaje:v('aprendizaje'),recomienda:radio('recomienda'),continuidad:radio('continuidad'),continuar:v('continuar'),objetivo:v('objetivo'),libre:v('libre'),mensaje:v('mensaje')}}
+// Convierte el PDF a texto (base64) para mandarlo junto con las respuestas.
+function blobABase64(blob){return new Promise(function(res,rej){var lector=new FileReader();lector.onload=function(){res(String(lector.result).split(',')[1]||'')};lector.onerror=rej;lector.readAsDataURL(blob)})}
 // Envía las respuestas a la planilla. Si la misma persona genera el reporte otra vez, se actualiza su fila (mismo envioId).
 async function enviarASheets(){
  if(!URL_SHEETS)return;
- var estado=document.getElementById('envio-estado'),cuerpo=JSON.stringify(recolectarRespuestas()),r,j=null;
+ var pdf=reporteBlob,pdfNombre=reporteNombre;
+ var estado=document.getElementById('envio-estado'),datos=recolectarRespuestas(),cuerpo,r,j=null;
+ if(pdf){try{datos.pdf=await blobABase64(pdf);datos.pdf_nombre=pdfNombre}catch(e){}}
+ cuerpo=JSON.stringify(datos);
  function mostrar(t){estado.hidden=false;estado.textContent=t}
  mostrar('Guardando tus respuestas para tu equipo…');
  try{r=await fetch(URL_SHEETS,{method:'POST',body:cuerpo})}catch(e){
